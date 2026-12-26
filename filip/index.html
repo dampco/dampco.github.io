@@ -276,11 +276,17 @@ h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(26px,8vw,
     }).then(function () {
       state.queue = state.queue.slice(batch.length);
       save();
-    }).catch(function () {}).then(function () { sending = false; });
+      return true;
+    }).catch(function () { return false; }).then(function (ok) {
+      sending = false;
+      // picks made while a send was in flight go out right away; after a failure, retry later
+      if (state.queue.length) setTimeout(send, ok ? 0 : 15000);
+    });
   }
 
   cards.forEach(function (card, i) { card.addEventListener('click', function () { pick(i); }); });
   window.addEventListener('online', send);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') send(); });
   send();
   nextRound();
 })();
